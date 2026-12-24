@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Minha Linda — For You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../src/styles/main.css">
+</head>
+<body class="minha-linda">
+  <div class="stars"></div>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="site-header">
+    <a class="wordmark" href="../index.html">for you<span>✦</span></a>
+
+    <nav>
+      <ul class="nav-list">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="minha-linda.html">Minha Linda</a></li>
+        <li><a href="little-things.html">Pequenas Coisas</a></li>
+        <li><a href="letter.html">Carta</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <button class="sound-btn" id="sound-toggle" aria-pressed="false">
+        ♫ <span>Som</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <p class="eyebrow">MINHA LINDA</p>
+      <h1>Fotografias dela<br><em>e de nós.</em></h1>
+    </div>
+
+    <div class="gallery-grid"></div>
+
+    <a class="back-link" href="../index.html">← Voltar ao início</a>
+  </main>
+
+  <div id="lightbox" class="lightbox">
+    <button id="lightbox-close" class="lightbox-close" aria-label="Fechar">✕</button>
+    <img id="lightbox-img" src="" alt="">
+    <p id="lightbox-caption" class="lightbox-caption"></p>
+  </div>
+
+  <audio id="ambient-audio" loop preload="none" src="../assets/audio/ambient.mp3"></audio>
+
+  <script src="../src/scripts/audio.js"></script>
+  <script src="../src/scripts/main.js"></script>
+  <script src="../src/scripts/gallery.js"></script>
+</body>
+</html>
