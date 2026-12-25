@@ -53,7 +53,6 @@
       document.body.style.overflow = '';
     }
 
-    // Delegação de clique para itens da galeria
     document.addEventListener('click', (e) => {
       const item = e.target.closest('.gallery-item');
       if (!item) return;

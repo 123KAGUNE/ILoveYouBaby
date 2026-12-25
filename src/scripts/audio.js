@@ -1,6 +1,3 @@
-/* audio.js — leitor de música com as faixas de assets/audio/
-   Nome do ficheiro: "Artista - Título.mp3"   Capa: "Artista - Título.jpg"
-   Funciona no GitHub Pages e num servidor local. */
 (() => {
   'use strict';
   const RAIZ = new URL('../../', document.currentScript.src);
@@ -27,8 +24,23 @@
     try { return JSON.parse(sessionStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; }
   }
 
+  const TELEMOVEL = `
+  @media (max-width: 600px) {
+    .hero { min-height: 0; padding-top: 4px; padding-bottom: 12px; }
+    .hero h1 { margin: 0 0 8px; }
+    .intro { margin-bottom: 16px; }
+    .hint { margin-top: 16px; }
+    .leitor { display: grid; grid-template-columns: 1fr auto; column-gap: 2px; padding: 8px; }
+    .leitor-barra { gap: 6px; min-width: 0; }
+    .leitor-capa { width: 42px; height: 42px; }
+    .leitor-controlos { gap: 0; grid-column: 2; grid-row: 1; }
+    .leitor input { grid-column: 1 / -1; grid-row: 2; height: 28px; margin: 0; touch-action: none; }
+    .leitor ol { grid-column: 1 / -1; }
+    .leitor button { min-width: 40px; touch-action: manipulation; }
+  }`;
+
   const CSS = `
-  body { padding-bottom: 180px; }
+  body { padding-bottom: var(--leitor, 180px); }
   #sound-toggle { display: none; }
   .leitor { position: fixed; z-index: 500; left: 50%; transform: translateX(-50%);
     bottom: max(8px, env(safe-area-inset-bottom)); width: min(440px, calc(100% - 16px));
@@ -46,8 +58,9 @@
   .leitor ol { max-height: 40vh; overflow-y: auto; margin: 8px 0 0; padding: 0; list-style: none; }
   .leitor li button { width: 100%; text-align: left; padding: 0 8px; border-radius: 10px; }
   .leitor [aria-current="true"] { background: rgba(216,168,189,.25); }
+  body.com-moldura > :not(.moldura):not(.leitor):not(audio):not(.stars):not(.ambient) { display: none !important; }
   .moldura { position: fixed; z-index: 400; top: 0; left: 0; width: 100%; border: 0;
-    height: calc(100% - 180px); background: var(--cream); }`;
+    height: calc(100% - var(--leitor, 180px)); }`;
 
   function el(tag, classe, texto) {
     const e = document.createElement(tag);
@@ -56,7 +69,6 @@
     return e;
   }
 
-  // "Artista - Título.mp3" -> { titulo, artista }
   function descrever(ficheiro) {
     const base = ficheiro.replace(/\.[^.]+$/, '');
     const [primeiro, ...resto] = base.split(' - ');
@@ -64,35 +76,45 @@
       : { base, artista: '', titulo: base };
   }
 
-  // Abre as outras páginas numa moldura: a página de fora (e a música) nunca fecha
   function manterMusica() {
     let moldura;
-    const abrir = (url) => {
-      if (!moldura) {
-        moldura = el('iframe', 'moldura');
-        moldura.title = 'Página';
-        document.body.append(moldura);
-        document.body.style.overflow = 'hidden';
-      }
+    const mostrar = (url) => {
+      if (moldura) { moldura.contentWindow.location.replace(url); return; }
+      moldura = el('iframe', 'moldura');
+      moldura.title = 'Página';
       moldura.src = url;
+      moldura.addEventListener('load', () => { document.title = moldura.contentDocument.title; });
+      document.body.append(moldura);
+      document.body.classList.add('com-moldura');
+      document.body.style.overflow = 'hidden';
     };
+    window.abrirPagina = (url) => {
+      if (url !== location.href) history.pushState(null, '', url);
+      mostrar(url);
+    };
+    window.addEventListener('popstate', () => mostrar(location.href));
+  }
+
+  function apanharCliques() {
     document.addEventListener('click', (e) => {
       const entrar = e.target.closest('#enter-btn');
       const link = e.target.closest('a[href]');
       if (!entrar && !(link && link.origin === location.origin)) return;
+      const topo = window.top;
+      if (!topo.abrirPagina) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      abrir(entrar ? new URL('pages/minha-linda.html', RAIZ).href : link.href);
+      topo.abrirPagina(entrar ? new URL('pages/minha-linda.html', RAIZ).href : link.href);
     }, true);
   }
 
   class AudioManager {
     constructor() {
-      const estilo = el('style', '', CSS);
+      const estilo = el('style', '', CSS + TELEMOVEL);
       document.head.append(estilo);
-      // dentro da moldura não há segundo leitor
+      apanharCliques();
       if (window.self !== window.top) {
-        estilo.textContent = '#sound-toggle { display: none; }';
+        estilo.textContent = '#sound-toggle, .stars, .ambient { display: none; } body { background: transparent; }' + TELEMOVEL;
         return;
       }
       this.audio = document.getElementById('ambient-audio');
@@ -100,7 +122,6 @@
       this.audio.loop = false;
       this.musicas = [];
       this.atual = 0;
-      manterMusica();
       this.carregar();
     }
 
@@ -115,6 +136,7 @@
           return { nome, ...d, capa: capas.find((c) => c.replace(/\.[^.]+$/, '') === d.base) };
         });
       if (!this.musicas.length) return;
+      manterMusica();
       this.montar();
       const estado = lerEstado();
       const i = this.musicas.findIndex((m) => m.nome === estado.nome);
@@ -179,7 +201,17 @@
       });
       this.audio.addEventListener('emptied', () => { progresso.value = 0; });
       caixa.append(barra, progresso, controlos, lista);
+      const abrirLista = barra.lastChild;
+      const estreito = window.matchMedia('(max-width: 600px)');
+      const arrumar = () => (estreito.matches ? controlos : barra).append(abrirLista);
+      estreito.addEventListener('change', arrumar);
+      arrumar();
       document.body.append(caixa);
+      new ResizeObserver(() => {
+        if (!lista.hidden) return;
+        const altura = Math.ceil(window.innerHeight - caixa.getBoundingClientRect().top) + 4;
+        document.documentElement.style.setProperty('--leitor', `${altura}px`);
+      }).observe(caixa);
     }
 
     escolher(i) {
@@ -197,7 +229,6 @@
       this.pintar();
     }
 
-    // depois de 3 segundos volta ao início da música; antes disso, vai à anterior
     voltar() {
       if (this.audio.currentTime > 3) { this.audio.currentTime = 0; return; }
       this.escolher((this.atual - 1 + this.musicas.length) % this.musicas.length);
